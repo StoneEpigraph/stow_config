@@ -19,10 +19,12 @@ Arch Linux 双机 dotfiles：台式机（MSI MS-7D42 / KDE Plasma）+ ThinkBook 
 git clone git@github.com:StoneEpigraph/stow_config.git ~/stow_config
 cd ~/stow_config
 ./apply.sh          # 预演，只打印会做什么，不动文件
-./apply.sh --go     # 真正执行
+./apply.sh --go     # 真正执行：把仓库里**所有**包链到 $HOME
 ```
 
-`apply.sh` 会先把挡路的实体文件备份到 `~/.stow_backup-<时间戳>/`，再让位给软链，不会静默丢数据。
+`apply.sh` 把仓库根下**每个目录**都当作包（`EXCLUDE_PACKAGES` 可排除），所以新增包不用
+再记得改清单，一条命令就是「应用当前全部配置」。它会先把挡路的实体文件备份到
+`~/.stow_backup-<时间戳>/`，再让位给软链，不会静默丢数据。
 
 ### 只装 / 卸某一个包
 
@@ -39,19 +41,31 @@ stow -D -t ~ zsh               # 卸（只删软链，仓库文件不动）
 | 参数 | 作用 | 什么时候用 |
 |---|---|---|
 | 无 | 预演（`stow -n`） | 每次都先跑一遍 |
-| `--go` | 执行 | 日常唯一需要的 |
+| `--go` | 执行 | 日常唯一需要的；等于「应用全部包」 |
 | `--adopt` | 先把系统上的实体文件反向收进仓库 | 在新机器上接管已有配置 |
 | `--prune` | 清理指向本仓库的孤儿软链（断链、手工 `ln -s` 的重复链） | 换机、删包之后 |
 | `--restow` | `stow -R`，重建所有目录链 | 少用，见下 |
 
 > `--restow` 会把 `~/.config/gitui` 这类目录重新折叠，顺手带走手工放进去的 `.bak`/`.old`。日常只要 `--go`。
 
+细节：
+
+- 冲突目标不写死在脚本里：先跑一遍 `stow -n`，从 `cannot stow ... over existing target ...`
+  里解析出实体文件路径再备份。新机器上多出来的 `~/.zshrc` 之类不会因为漏写一行就让整次中止。
+- 始终带 `--ignore=__pycache__ --ignore=\.pyc`：包目录里跑过 python 会留下编译缓存，
+  不该链到 `$HOME`。
+- 脚本会先 `cd` 到仓库根再调 stow，从任何目录执行都成立。
+
+**stow 自己没有「应用全部」的命令**。最接近的是 `stow -R -t ~ */`，但那个通配写法有两个坑：
+目标已是实体文件时会整体中止（不做备份），且 `-R` 会把已有目录链重新折叠、顺手带走手工
+放进去的 `.bak`/`.old`。`apply.sh` 就是为这两点封的——要「应用全部」就用它。
+
 ---
 
 ## 约定
 
 - **包名 = 应用名**，一个包只管一个程序。
-- 新增包：`mkdir -p <pkg>/<相对路径>` → 放文件 → 把包名加进 `apply.sh` 的 `PACKAGES` → `stow --no-folding -t ~ <pkg>`。
+- 新增包：`mkdir -p <pkg>/<相对路径>` → 放文件 → `./apply.sh --go`（根下目录自动算包，不用改脚本）。
 - 仓库里的文件就是系统上生效的文件（软链），**改完记得 commit**，否则换机就丢。
 - **不要用 `stow --adopt`**：它会用系统上的版本覆盖仓库内容。要反向吸收，用 `apply.sh --go --adopt`（只针对脚本里 `ADOPT_MAP` 列出的那几个文件）。
 - 目标位置已有实体文件时 stow 会报冲突中止，先手动移走或跑 `./apply.sh --go` 让它备份让位。
@@ -129,7 +143,9 @@ kanata 走 `uinput`，用户需要在 `input` 组里，否则会报权限错误�
 
 ### vim
 vim-plug 管理，`~/.vim/plugged` 已有 11 个插件。新机器首次启动需要 `:PlugInstall`。
-`plugin/` 下是分文件的插件配置（`apperance.vim` 文件名确实是这么拼的）。
+`~/.vim/plugin/` 下是分文件的插件配置（`apperance.vim` 文件名确实是这么拼的）。
+早先 `vim/` 包根下还有一份 `autoload/` + `plugin/` 副本（会链到 `~/autoload`、`~/plugin`，
+不在 vim 的 runtimepath 里），已删除，只保留 `vim/.vim/` 里的版本。
 
 ### ghostty
 仓库里只有一份空模板（`Ghostty` 首次运行自动生成的那种），没有任何实际选项，配色走默认。
@@ -187,4 +203,5 @@ cd ~/stow_config && git pull            # 或 push
 stow --no-folding -t ~ <改动的包>
 ```
 
-`git pull` 之后如果仓库新增了文件，需要重新 `stow` 一次对应包才会建链；已有的软链不用管。
+`git pull` 之后如果仓库新增了文件（或新增了包），跑一次 `./apply.sh --go` 即可：
+它会把所有包重新过一遍，已正确的链接跳过，缺的补上。

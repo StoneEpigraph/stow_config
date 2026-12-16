@@ -9,6 +9,26 @@
 {
   "language_models": {
     "openai_compatible": {
+      "magpie/deepseek4.1-flash": {
+        "api_url": "http://127.0.0.1:3425/v1",
+        "available_models": [
+          {
+            "name": "workbuddy/deepseek-v4.1-flash",
+            "max_tokens": 200000,
+            "max_output_tokens": 32000,
+            "max_completion_tokens": 200000,
+            "capabilities": {
+              "tools": true,
+              "images": false,
+              "parallel_tool_calls": false,
+              "prompt_cache_key": false,
+              "chat_completions": true,
+              "interleaved_reasoning": false,
+              "max_tokens_parameter": false
+            }
+          }
+        ]
+      },
       "ark-coding-plan": {
         "api_url": "https://ark.cn-beijing.volces.com/api/coding/v3",
         "available_models": [
@@ -174,6 +194,9 @@
             },
             {
               "pattern": "^ls\\s+/tmp/arch-test/(\\s|$)"
+            },
+            {
+              "pattern": "^uv\\s+run(\\s|$)"
             }
           ]
         }
@@ -181,8 +204,8 @@
     },
     "dock": "right",
     "default_model": {
-      "provider": "ark-coding-plan",
-      "model": "ark-code-latest"
+      "provider": "magpie/deepseek4.1-flash",
+      "model": "workbuddy/deepseek-v4.1-flash"
     },
     "model_parameters": []
   },

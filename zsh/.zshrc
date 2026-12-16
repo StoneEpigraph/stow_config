@@ -145,3 +145,9 @@ export PATH="/home/stone/.target/release:/home/stone/.icode/bin:$PATH"
 # source "/home/stone/.openclaw/completions/openclaw.zsh"
 export PATH="/home/stone/.icode/bin:$PATH"
 export PATH="$HOME/.local/bin:$PATH"
+
+# Android SDK / NDK（Tauri Android 构建）
+export ANDROID_HOME="$HOME/Android/Sdk"
+export NDK_HOME="$ANDROID_HOME/ndk/android-ndk-r26d"
+# Android 构建附加变量（NDK/SDK 已在上面 export）
+export JAVA_HOME="/usr/lib/jvm/java-17-openjdk"

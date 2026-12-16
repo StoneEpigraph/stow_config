@@ -236,4 +236,20 @@
          (insert (format "无法获取错误: %s\n" err))))
       
       (switch-to-buffer-other-window (current-buffer)))))
+
+;; consult-line 在 org 折叠处预览时报 (wrong-type-argument number-or-marker-p nil)：
+;; consult--invisible-open-permanently 用 overlays-in 取当前行折叠 overlay 的快照，
+;; 遍历中前一个回调展开折叠会 delete 掉后续 overlay，快照里的引用随之失效
+;; （变成 "overlay in no buffer"），再传给 org-fold-core--isearch-show 时
+;; overlay-start 返回 nil，(<= nil (point) end) 就炸。
+;; 失效 overlay 意味着那处折叠已不存在，show 它本就无意义——安全跳过。
+(with-eval-after-load 'org-fold-core
+  (defun my/org-fold-core--isearch-show-safe (orig overlay-or-region &rest args)
+    "Skip detached overlays passed by consult during preview."
+    (if (and (overlayp overlay-or-region)
+             (null (overlay-buffer overlay-or-region)))
+        nil
+      (apply orig overlay-or-region args)))
+  (advice-add 'org-fold-core--isearch-show :around
+              #'my/org-fold-core--isearch-show-safe))
 (provide 'init-org)
